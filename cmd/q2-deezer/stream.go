@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"io"
-	"log"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -130,7 +129,6 @@ func (s *streamer) setCur(id string) {
 // dir named to Q2 Pod, then the rest fetched in order, each once the Q2 is near enough to it.
 func (s *streamer) run(ctx context.Context, seq int64, dir string, ts []deezer.Track) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
-		log.Printf("stream: %v", err)
 		return
 	}
 	names := make([]string, len(ts))
@@ -139,10 +137,8 @@ func (s *streamer) run(ctx context.Context, seq int64, dir string, ts []deezer.T
 	}
 	s.reuse(dir, ts, names)
 	if err := q2.WriteFile(s.play, []byte(strconv.FormatInt(seq, 10)+" "+dir+"\n")); err != nil {
-		log.Printf("stream: %v", err)
 		return
 	}
-	log.Printf("stream: %d songs from %s", len(ts), ts[0].Name)
 	for i, t := range ts {
 		if songAt(dir, t.ID) == "" {
 			if !s.near(ctx, dir, i) {
@@ -176,9 +172,7 @@ func (s *streamer) reuse(dir string, ts []deezer.Track, names []string) {
 	}
 	for i, t := range ts {
 		if p, ok := old[t.ID]; ok {
-			if err := os.Rename(p, filepath.Join(dir, names[i]+filepath.Ext(p))); err != nil {
-				log.Printf("stream: %v", err)
-			}
+			_ = os.Rename(p, filepath.Join(dir, names[i]+filepath.Ext(p))) // left as it was, else
 		}
 	}
 	for _, se := range sessions {
@@ -230,8 +224,7 @@ func (s *streamer) near(ctx context.Context, dir string, i int) bool {
 		}
 		if pos != last {
 			last, since = pos, time.Now()
-		} else if time.Since(since) > streamIdle {
-			log.Printf("stream: the Q2 stayed on one song; stopping")
+		} else if time.Since(since) > streamIdle { // the Q2 stayed on one song: stopping
 			return false
 		}
 		select {
@@ -277,7 +270,6 @@ func (s *streamer) fetch(ctx context.Context, dir, name string, t deezer.Track) 
 			}
 		}
 		if ctx.Err() != nil || !deezer.IsNoNetwork(err) || try >= 5 {
-			log.Printf("stream %s: %v", t.ID, err)
 			return
 		}
 		select {

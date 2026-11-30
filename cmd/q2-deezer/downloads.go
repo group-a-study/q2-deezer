@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
-	"log"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -113,18 +112,12 @@ func (dl *downloads) migrate(marker string) {
 				continue
 			}
 			if err := os.Rename(filepath.Join(dir, al.Name()), filepath.Join(dir, now)); err != nil {
-				log.Printf("rename %s: %v", al.Name(), err)
 				continue
 			}
 			moved++
 		}
 	}
-	if moved > 0 {
-		log.Printf("%d album folders renamed year first", moved)
-	}
-	if err := q2.WriteFile(marker, []byte(layoutNow+"\n")); err != nil {
-		log.Printf("layout: %v", err)
-	}
+	_ = q2.WriteFile(marker, []byte(layoutNow+"\n")) // else it renames again next start
 }
 
 // leftover is a download's or its tagging's temp file (deezer.saveTrack, tagFLAC): "<name>-<n>.flac.part"
@@ -150,9 +143,7 @@ func (dl *downloads) walk(fn func(path, name string)) {
 func (dl *downloads) sweep() {
 	dl.walk(func(path, name string) {
 		if leftover.MatchString(name) {
-			if err := os.Remove(path); err != nil {
-				log.Printf("sweep: %v", err)
-			}
+			_ = os.Remove(path)
 		}
 	})
 }
@@ -187,7 +178,6 @@ func (dl *downloads) place(dz *deezer.Client, t deezer.Track) (deezer.Track, str
 		return t, "", "", err
 	}
 	if err != nil {
-		log.Printf("place %s: %v", t.ID, err)
 		p = deezer.Placement{Album: t.AlbumName, Number: t.TrackNumber, Year: t.Year}
 		if len(t.Artists) > 0 {
 			p.Artist = t.Artists[0].Name
@@ -232,7 +222,6 @@ func (dl *downloads) renamed(old, now string) {
 		return
 	}
 	if err := os.Rename(old, now); err != nil {
-		log.Printf("rename %s: %v", filepath.Base(old), err)
 		return
 	}
 	dl.rescan()
@@ -422,16 +411,12 @@ func (dl *downloads) write() {
 	}
 	dl.mu.Unlock()
 	if len(l) == 0 {
-		if err := os.Remove(dl.file); err != nil && !os.IsNotExist(err) {
-			log.Printf("queue: %v", err)
-		}
+		_ = os.Remove(dl.file)
 		return
 	}
 	b, _ := json.Marshal(l)
 	if cardReady() {
-		if err := q2.WriteFile(dl.file, b); err != nil {
-			log.Printf("queue: %v", err)
-		}
+		_ = q2.WriteFile(dl.file, b)
 	}
 }
 
@@ -508,7 +493,6 @@ func (dl *downloads) next(ctx context.Context) bool {
 		return false
 	}
 	if it.Tries >= maxTries { // under way each time q2-deezer died: not again by itself
-		log.Printf("download %s: q2-deezer stopped %d times under way", it.Track.ID, it.Tries)
 		it.Err, it.Tries = "it stopped Deezer each time", 0
 		dl.mu.Lock()
 		dl.failed = append(dl.failed, it)
@@ -542,7 +526,6 @@ func (dl *downloads) next(ctx context.Context) bool {
 	}
 	switch {
 	case err == nil:
-		log.Printf("downloaded %s", filepath.Base(path))
 		dl.mu.Lock()
 		it.Path = path
 		dl.have[it.Track.ID] = path
@@ -570,7 +553,6 @@ func (dl *downloads) next(ctx context.Context) bool {
 		dl.stall(it, "Downloads need a paid Deezer plan")
 		return false
 	default:
-		log.Printf("download %s: %v", it.Track.ID, err)
 		it.Err = reason(err, dz.Country())
 		dl.mu.Lock()
 		dl.failed = append(dl.failed, it)

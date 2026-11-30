@@ -13,7 +13,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"log"
 	"net/http"
 	"os"
 	"os/signal"
@@ -85,7 +84,6 @@ func main() {
 	debug.SetGCPercent(50)
 	debug.SetMemoryLimit(40 << 20)
 	q2.Card = *card
-	q2.SetupLog("q2-deezer")
 	d := start(*dir, filepath.Join(*card, "Deezer"), *statusFile, *browse, *control)
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGTERM, syscall.SIGINT, syscall.SIGHUP)
@@ -109,19 +107,12 @@ func start(dir, folder, statusFile, browse, control string) *daemon {
 	d.client() // reads the arl, if the card has one
 	d.writeState()
 	go d.checkAuth()
-	if _, err := q2.Control(control, func(cmd []byte) {
+	_, _ = q2.Control(control, func(cmd []byte) { // without it, Q2 Pod stops the app by its pid
 		if len(cmd) > 0 && cmd[0] == 'q' {
 			d.shutdown()
 		}
-	}); err != nil {
-		log.Printf("control socket: %v", err)
-	}
-	go func() {
-		if err := q2spot.Serve(browse, d.device); err != nil {
-			log.Printf("browse socket: %v", err)
-		}
-	}()
-	log.Printf("%s starting", version)
+	})
+	go func() { _ = q2spot.Serve(browse, d.device) }() // without it, no Spotify-style browse
 	return d
 }
 
@@ -142,7 +133,6 @@ func (d *daemon) run() {
 			d.state.Remove()
 			os.Remove(d.browse)
 			os.Remove(d.control)
-			log.Printf("stopped")
 			return
 		case <-t.C:
 			d.writeState()
@@ -152,8 +142,7 @@ func (d *daemon) run() {
 			d.mu.Lock()
 			idle := time.Since(d.used)
 			d.mu.Unlock()
-			if !d.dl.pending() && !d.st.active() && idle > idleFor {
-				log.Printf("idle: stopping")
+			if !d.dl.pending() && !d.st.active() && idle > idleFor { // idle: stopping
 				d.shutdown()
 			}
 		}
@@ -240,9 +229,7 @@ func (d *daemon) setAuth(a int) {
 
 // checkAuth asks Deezer whether the card's arl works.
 func (d *daemon) checkAuth() {
-	if _, err := d.session(); err != nil && !errors.Is(err, errNoARL) {
-		log.Printf("sign-in: %v", err)
-	}
+	_, _ = d.session() // its answer is the auth state the page shows
 }
 
 // signedIn is a new arl saved by the sign-in page.

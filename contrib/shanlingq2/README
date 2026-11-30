@@ -228,6 +228,5 @@ OpenDeezer's files over it, with these differences:
                the account's COUNTRY (Country); PrepareStream follows song.getData's FALLBACK
                when the song itself isn't licensed for the account
 
-OpenDeezer's internal/log is internal/log, writing to the app's log in /tmp (debug lines only with
-Q2_DEBUG set). The rest (podcasts, playlist editing, ISRC lookup, the batch SaveAlbum and
+OpenDeezer's internal/log is gone, with every log line: the app writes no log (v3.6 on). The rest (podcasts, playlist editing, ISRC lookup, the batch SaveAlbum and
 SavePlaylist) is there, unused.

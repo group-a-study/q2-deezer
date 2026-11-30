@@ -13,8 +13,6 @@ import (
 	"github.com/go-flac/flacpicture"
 	"github.com/go-flac/flacvorbis"
 	flac "github.com/go-flac/go-flac"
-
-	odlog "github.com/group-a-study/q2-deezer/internal/log"
 )
 
 // ArtworkFetcher fetches bytes for a Deezer artwork URL (or upgraded size).
@@ -72,9 +70,7 @@ func tagFile(ctx context.Context, path string, t Track, artworkURL string, track
 	if artworkURL != "" {
 		if b, err := fetch(ctx, artworkURL); err == nil && len(b) > 0 {
 			art = b
-		} else if err != nil {
-			odlog.Debug("tag: artwork fetch for %s: %v (continuing without art)", path, err)
-		}
+		} // else on without art
 	}
 
 	// saveTrack tags the in-progress "<name>.<ext>.part" temp file before

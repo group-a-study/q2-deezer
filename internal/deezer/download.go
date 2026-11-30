@@ -14,8 +14,6 @@ import (
 	"sync"
 	"time"
 	"unicode/utf8"
-
-	odlog "github.com/group-a-study/q2-deezer/internal/log"
 )
 
 // ErrPremiumRequired is returned by SaveTrack when the logged-in account is not
@@ -515,9 +513,7 @@ func (c *Client) saveTrackAs(ctx context.Context, t Track, dir, base string, pla
 		t.Lyrics = c.LyricsTag(t.ID)
 	}
 	au := upgradeArtworkURL(t.ArtworkURL)
-	if tagErr := tagFile(ctx, tmp, t, au, t.TrackNumber, t.Year, fetch); tagErr != nil {
-		odlog.Warn("download: tagging %s failed (non-fatal, file left as raw audio): %v", path, tagErr)
-	}
+	_ = tagFile(ctx, tmp, t, au, t.TrackNumber, t.Year, fetch) // failed: the file left as raw audio
 	if err := os.Rename(tmp, path); err != nil {
 		_ = os.Remove(tmp)
 		return "", err

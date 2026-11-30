@@ -6,8 +6,6 @@ import (
 	"net/url"
 	"sort"
 	"strings"
-
-	odlog "github.com/group-a-study/q2-deezer/internal/log"
 )
 
 // SearchPodcasts finds shows via the public REST /search/podcast endpoint.
@@ -124,17 +122,11 @@ func (c *Client) PodcastEpisodeStream(episodeID string) (*StreamPlan, error) {
 		return nil, err
 	}
 
-	// Diagnostics: log every key + a value preview so the real stream-url field can
-	// be identified from a single playback attempt ($OPENDEEZER_LOG=debug).
-	keys := make([]string, 0, len(r.Results))
+	keys := make([]string, 0, len(r.Results)) // named in the error when none has a stream
 	for k := range r.Results {
 		keys = append(keys, k)
 	}
 	sort.Strings(keys)
-	odlog.Debug("episode %s gw keys: %s", episodeID, strings.Join(keys, ","))
-	for _, k := range keys {
-		odlog.Debug("episode %s field %s = %s", episodeID, k, preview(r.Results[k]))
-	}
 
 	// Fast path: the direct (DRM-free) MP3 URL field name has varied across the
 	// API; try the known ones first.
@@ -142,7 +134,6 @@ func (c *Client) PodcastEpisodeStream(episodeID string) (*StreamPlan, error) {
 		if raw, ok := r.Results[k]; ok {
 			var u string
 			if json.Unmarshal(raw, &u) == nil && strings.HasPrefix(u, "http") {
-				odlog.Info("episode %s: stream url from field %s", episodeID, k)
 				return &StreamPlan{CDNURL: u, TrackID: episodeID, Format: "MP3", Encrypted: false}, nil
 			}
 		}
@@ -151,21 +142,11 @@ func (c *Client) PodcastEpisodeStream(episodeID string) (*StreamPlan, error) {
 	// Generic fallback: scan all fields for an http(s) value that looks like a
 	// media stream (not artwork), so a renamed field still resolves. Prefer keys
 	// mentioning STREAM/MEDIA/URL; skip picture/image/cover fields.
-	if u, k := findStreamURL(r.Results); u != "" {
-		odlog.Info("episode %s: stream url detected from field %s", episodeID, k)
+	if u, _ := findStreamURL(r.Results); u != "" {
 		return &StreamPlan{CDNURL: u, TrackID: episodeID, Format: "MP3", Encrypted: false}, nil
 	}
 
 	return nil, fmt.Errorf("episode %s: no direct stream url (gw keys: %s)", episodeID, strings.Join(keys, ","))
-}
-
-// preview renders a raw JSON value as a short string for logging.
-func preview(raw json.RawMessage) string {
-	s := string(raw)
-	if len(s) > 200 {
-		s = s[:200] + "…"
-	}
-	return s
 }
 
 // findStreamURL scans gw results for the best http(s) URL that looks like an
