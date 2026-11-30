@@ -27,7 +27,7 @@ Deezer's page has **Downloaded Songs**, **Liked Songs**, **Playlists** (Flow and
 - A song already on the card says so, and pressing it plays it from the card.
 - Downloads carry on with the page closed, one song at a time, and wait by themselves while you're offline. The Q2 stays awake while a song downloads.
 - Run **Library → Update Local Music** for your downloads to show in Artists, Albums and Coverflow too.
-- Each song is tagged with its lyrics when Deezer has them: time-synced ones as LRC (`[01:03.01]A line`), shown in time in Now Playing on Q2 Pod and by Navidrome and most players, else the plain text.
+- Each song is tagged with its lyrics when Deezer has them: timed word by word where Deezer has that (`[01:03.01]<01:03.01>A <01:03.40>line<01:04.10>`, enhanced LRC), so Q2 Pod's lyrics page lights each word as it's sung, else time-synced lines as LRC (`[01:03.01]A line`), shown in time in Now Playing on Q2 Pod and by Navidrome and most players, else the plain text. Players that don't know word stamps read the first as line-timed LRC.
 - A song Deezer doesn't license in your account's country (an account made in Turkey is TR wherever you use it) downloads from another release of it when Deezer has one, as Deezer's own apps do: Angus & Julia Stone's *Snow* is licensed only in Australia and New Zealand, so it comes from its international edition. With none, it fails saying so.
 
 ## Stream or download

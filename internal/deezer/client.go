@@ -165,6 +165,11 @@ type Client struct {
 	canHQ        bool   // account entitled to MP3_320
 	country      string // Q2 Pod: the country Deezer licenses the account's music for ("TR")
 
+	// Q2 Pod: pipe.deezer.com's token for word-by-word lyrics (wordlyrics.go), and when it came.
+	pipeMu  sync.Mutex
+	pipeJWT string
+	pipeAt  time.Time
+
 	// Free-tier ads / listen logging (see ads.go). adMu guards the cadence state.
 	adMu        sync.Mutex
 	adOnce      sync.Once   // lazy one-shot deezer.adConfig fetch

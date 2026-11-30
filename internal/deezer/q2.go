@@ -326,10 +326,17 @@ func (c *Client) AlbumInfo(id string) (Album, string, error) {
 // for Deezer without them turn it off.
 var fetchLyrics = true
 
-// LyricsTag is a song's lyrics as a file embeds them (FLAC LYRICS, ID3 USLT): time-synced ones as
-// LRC, a "[mm:ss.xx]" stamp before each line, which the Q2 (Q2 Pod), Navidrome and most players
-// show in time; else the plain text. "" when Deezer has none (or can't be asked).
+// LyricsTag is a song's lyrics as a file embeds them (FLAC LYRICS, ID3 USLT): word-timed ones, when
+// Deezer has them, as enhanced LRC (WordLyricsText), which Q2 Pod lights word by word and other
+// players read as line-timed LRC; else time-synced ones as LRC, a "[mm:ss.xx]" stamp before each
+// line, which the Q2 (Q2 Pod), Navidrome and most players show in time; else the plain text. ""
+// when Deezer has none (or can't be asked).
 func (c *Client) LyricsTag(id string) string {
+	if w, err := c.WordLyrics(id); err == nil {
+		if s := WordLyricsText(w); s != "" {
+			return s
+		}
+	}
 	l, err := c.Lyrics(id)
 	if err != nil || l == nil {
 		return ""
